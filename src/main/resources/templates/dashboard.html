@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Dashboard</title></head>
+<body>
+<div layout:fragment="content">
+
+<h1>Dashboard</h1>
+<a th:if="${isAdmin}" href="/admin/connections" class="btn-sm" style="margin-bottom: 1rem; display: inline-block;">Manage Connections</a>
+
+<section class="card-grid">
+  <div class="card" th:each="db : ${databases}">
+    <h2><a th:href="@{/db/{id}(id=${db.id})}" th:text="${db.name}"></a></h2>
+    <p class="badge engine" th:text="${db.engine}"></p>
+    <ul class="stat-list">
+      <li><strong th:text="${db.schemaCount}"></strong> schemas</li>
+      <li><strong th:text="${db.tableCount}"></strong> tables</li>
+      <li><strong th:text="${db.columnCount}"></strong> columns</li>
+    </ul>
+    <div class="card-action-groups">
+      <div class="action-group">
+        <p class="action-group-label">Editable</p>
+        <div class="card-actions">
+          <a th:href="@{/overview/{id}(id=${db.id})}" class="btn-sm btn-manage">Database Note</a>
+          <a th:href="@{/glossary/{id}(id=${db.id})}" class="btn-sm btn-manage">Glossary</a>
+        </div>
+      </div>
+      <div class="action-group">
+        <p class="action-group-label">View Only</p>
+        <div class="card-actions">
+          <a th:href="@{/relationships/{id}(id=${db.id})}" class="btn-sm btn-view">Relationships</a>
+          <a th:href="@{/diagram/{id}(id=${db.id})}" class="btn-sm btn-view">ER Diagram</a>
+          <a th:href="@{/pci-pii/{id}(id=${db.id})}" class="btn-sm btn-view">PCI/PII</a>
+          <a th:href="@{/changes/{name}(name=${db.name})}" class="btn-sm btn-view">Changes</a>
+          <a th:href="@{/export/md/{id}(id=${db.id})}" class="btn-sm btn-view">Export MD</a>
+        </div>
+      </div>
+    </div>
+    <p class="meta">Last synced: <span th:text="${db.lastSynced != null ? db.lastSynced : 'Never'}"></span></p>
+  </div>
+</section>
+
+<p th:if="${#lists.isEmpty(databases)}" class="empty">No databases synced yet. Run the sync command to get started.</p>
+
+<th:block th:if="${!#lists.isEmpty(recentChanges)}">
+<h2>Recent Sync Runs</h2>
+<table class="data-table">
+  <thead><tr><th>Database</th><th>Started</th><th>Status</th><th>Summary</th></tr></thead>
+  <tbody>
+    <tr th:each="r : ${recentChanges}">
+      <td th:text="${r.databaseName}"></td>
+      <td th:text="${r.startedAt}"></td>
+      <td><span class="badge" th:classappend="${r.status}" th:text="${r.status != null ? r.status : 'running'}"></span></td>
+      <td th:text="${r.summary}"></td>
+    </tr>
+  </tbody>
+</table>
+</th:block>
+
+</div>
+</body>
+</html>

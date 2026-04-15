@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Error</title></head>
+<body>
+<div layout:fragment="content">
+
+  <h1>Something went wrong</h1>
+  <p class="meta" th:text="${message != null ? message : 'An unexpected error occurred.'}"></p>
+  <a href="/" class="btn">Back to Dashboard</a>
+
+</div>
+</body>
+</html>

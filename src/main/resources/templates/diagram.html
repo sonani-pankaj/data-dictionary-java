@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title th:text="'ER Diagram — ' + ${db.name}"></title></head>
+<body>
+<div layout:fragment="content">
+
+<nav class="breadcrumb">
+  <a href="/">Dashboard</a> &rsaquo;
+  <a th:href="@{/db/{id}(id=${db.id})}" th:text="${db.name}"></a> &rsaquo;
+  <strong>ER Diagram</strong>
+</nav>
+
+<h1>ER Diagram &mdash; <span th:text="${db.name}"></span></h1>
+
+<div class="filter-bar">
+  <select id="schema-select">
+    <option value="">All schemas</option>
+    <option th:each="s : ${schemas}" th:value="${s.name}" th:text="${s.name}"></option>
+  </select>
+  <button id="render-btn" class="btn-sm">Render</button>
+</div>
+
+<div id="diagram-container" class="diagram-container">
+  <p class="empty">Select a schema and click Render, or click Render for all schemas.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script th:src="@{/js/diagram.js}" th:attr="data-db-id=${db.id}"></script>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title th:text="${(db != null ? db.name + ' — ' : '') + table.name}"></title></head>
+<body>
+<div layout:fragment="content">
+
+<nav class="breadcrumb">
+  <a href="/">Dashboard</a> &rsaquo;
+  <a th:if="${db != null}" th:href="@{/db/{id}(id=${db.id})}" th:text="${db.name}"></a> &rsaquo;
+  <strong th:text="${(schema != null ? schema.name + '.' : '') + table.name}"></strong>
+</nav>
+
+<h1 th:text="${table.name}"></h1>
+<p class="meta">Schema: <span th:text="${schema != null ? schema.name : ''}"></span>
+  &mdash; Rows: <span th:text="${table.rowCount != null ? #numbers.formatInteger(table.rowCount, 1, 'COMMA') : 'N/A'}"></span></p>
+
+<div style="margin-bottom:1rem">
+  <th:block th:if="${isAdmin}">
+    <label><strong>Table Description:</strong></label>
+    <span class="editable" data-entity="table" th:attr="data-id=${table.id}" data-field="description"
+          th:text="${table.descriptionAdmin ?: 'Click to add description...'}"></span>
+  </th:block>
+  <p th:if="${!isAdmin && table.descriptionAdmin != null && !table.descriptionAdmin.isEmpty()}">
+    <strong>Description:</strong> <span th:text="${table.descriptionAdmin}"></span>
+  </p>
+</div>
+
+<div class="card-actions" style="margin-bottom:1rem">
+  <a th:href="@{/export/md/table/{id}(id=${table.id})}" class="btn-sm">Export Table MD</a>
+</div>
+
+<h2 id="columns">Columns</h2>
+<table class="data-table column-table">
+  <thead>
+    <tr><th>#</th><th>Column</th><th>Type</th><th>Nullable</th><th>PK</th><th>Default</th><th>PCI/PII</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr th:each="c : ${columns}" th:classappend="${(c.pciPiiManual != null && c.pciPiiManual != 'NONE') ? 'pci-row' : (c.pciPiiManual == null && c.pciPiiAuto != null) ? 'pci-row' : ''}">
+      <td class="num" th:text="${c.ordinalPosition}"></td>
+      <td class="col-name">
+        <span th:text="${c.name}"></span>
+        <span th:if="${c.isPrimaryKey != null && c.isPrimaryKey == 1}" class="badge pk">PK</span>
+      </td>
+      <td><code th:text="${c.dataType + (c.maxLength != null ? '(' + c.maxLength + ')' : '')}"></code></td>
+      <td th:text="${c.isNullable != null && c.isNullable == 1 ? 'YES' : 'NO'}"></td>
+      <td th:text="${c.isPrimaryKey != null && c.isPrimaryKey == 1 ? 'YES' : ''}"></td>
+      <td th:text="${c.defaultValue ?: ''}"></td>
+      <td>
+        <th:block th:with="pciValue=${c.pciPiiManual != null && c.pciPiiManual != 'NONE' ? c.pciPiiManual : (c.pciPiiManual == 'NONE' ? null : c.pciPiiAuto)}">
+          <span th:if="${pciValue != null}" class="badge pci" th:title="${c.pciPiiCategory}" th:text="${pciValue}"></span>
+        </th:block>
+        <button th:if="${isAdmin}" class="pci-toggle btn-xs" th:attr="data-col-id=${c.id},data-current=${c.pciPiiManual != null && c.pciPiiManual != 'NONE' ? c.pciPiiManual : ''}" title="Toggle PCI/PII">&#9998;</button>
+      </td>
+      <td>
+        <span th:if="${isAdmin}" class="editable" data-entity="column" th:attr="data-id=${c.id}" data-field="description"
+              th:text="${c.descriptionAdmin ?: c.descriptionAuto ?: ''}"></span>
+        <span th:unless="${isAdmin}" th:text="${c.descriptionAdmin ?: c.descriptionAuto ?: ''}"></span>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<th:block th:if="${!#lists.isEmpty(foreignKeys)}">
+<h2 id="foreign-keys">Foreign Keys</h2>
+<table class="data-table">
+  <thead><tr><th>Constraint</th><th>Column</th><th>References</th></tr></thead>
+  <tbody>
+    <tr th:each="fk : ${foreignKeys}">
+      <td th:text="${fk.constraintName}"></td>
+      <td th:text="${fk.columnId}"></td>
+      <td th:text="${fk.refTableId + '.' + fk.refColumnId}"></td>
+    </tr>
+  </tbody>
+</table>
+</th:block>
+
+<th:block th:if="${!#lists.isEmpty(indexes)}">
+<h2>Indexes</h2>
+<table class="data-table">
+  <thead><tr><th>Name</th><th>Columns</th><th>Unique</th><th>Clustered</th></tr></thead>
+  <tbody>
+    <tr th:each="idx : ${indexes}">
+      <td th:text="${idx.name}"></td>
+      <td th:text="${idx.columnsJson}"></td>
+      <td th:text="${idx.isUnique != null && idx.isUnique == 1 ? 'YES' : ''}"></td>
+      <td th:text="${idx.isClustered != null && idx.isClustered == 1 ? 'YES' : ''}"></td>
+    </tr>
+  </tbody>
+</table>
+</th:block>
+
+<th:block th:if="${!#lists.isEmpty(constraints)}">
+<h2>Constraints</h2>
+<table class="data-table">
+  <thead><tr><th>Name</th><th>Type</th><th>Definition</th></tr></thead>
+  <tbody>
+    <tr th:each="con : ${constraints}">
+      <td th:text="${con.name}"></td>
+      <td th:text="${con.type}"></td>
+      <td><code th:text="${con.definition ?: ''}"></code></td>
+    </tr>
+  </tbody>
+</table>
+</th:block>
+
+<script th:if="${isAdmin}" th:src="@{/js/admin.js}"></script>
+
+<h2 id="er-diagram">ER Diagram</h2>
+<div id="table-diagram-container" class="diagram-container">
+  <p>Loading diagram...</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script th:inline="javascript">
+(function () {
+  'use strict';
+  var tableId = [[${table.id}]];
+  mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+  var container = document.getElementById('table-diagram-container');
+
+  fetch('/api/diagram/table/' + tableId)
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.tables || data.tables.length === 0) {
+        container.innerHTML = '<p class="empty">No diagram data available.</p>';
+        return;
+      }
+      var mmd = buildMermaid(data.tables, data.fks);
+      var pre = document.createElement('pre');
+      pre.className = 'mermaid';
+      pre.textContent = mmd;
+      container.innerHTML = '';
+      container.appendChild(pre);
+      mermaid.run({ nodes: [pre] });
+    })
+    .catch(function (err) {
+      console.error('Diagram error:', err);
+      container.innerHTML = '<p class="empty">Failed to load diagram data.</p>';
+    });
+
+  function buildMermaid(tables, fks) {
+    var lines = ['erDiagram'];
+    tables.forEach(function (t) {
+      var label = t.schema + '_' + t.name;
+      lines.push('  ' + label + ' {');
+      (t.columns || []).forEach(function (c) {
+        var type = (c.data_type || 'unknown').replace(/[^a-zA-Z0-9_]/g, '_');
+        lines.push('    ' + type + ' ' + c.name + (c.is_primary_key == 1 ? ' PK' : ''));
+      });
+      lines.push('  }');
+    });
+    (fks || []).forEach(function (fk) {
+      var src = fk.src_schema + '_' + fk.src_table;
+      var ref = fk.ref_schema + '_' + fk.ref_table;
+      lines.push('  ' + src + ' ||--o{ ' + ref + ' : "' + fk.constraint_name + '"');
+    });
+    return lines.join('\n');
+  }
+})();
+</script>
+
+</div>
+</body>
+</html>

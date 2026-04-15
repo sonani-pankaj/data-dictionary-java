@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title th:text="${db.name + ' — Overview'}"></title></head>
+<body>
+<div layout:fragment="content">
+
+<div class="breadcrumb">
+  <a href="/">Dashboard</a> &rsaquo;
+  <a th:href="@{/db/{id}(id=${db.id})}" th:text="${db.name}"></a> &rsaquo;
+  Overview
+</div>
+
+<h1>Database Overview &mdash; <span th:text="${db.name}"></span></h1>
+
+<div class="overview-meta card">
+  <ul class="stat-list">
+    <li><strong th:text="${db.engine}"></strong> engine</li>
+    <li><strong th:text="${db.host}"></strong> host</li>
+  </ul>
+  <p class="meta">Last synced: <span th:text="${db.lastSynced != null ? db.lastSynced : 'Never'}"></span></p>
+</div>
+
+<form id="overview-form" class="overview-sections">
+  <section class="card overview-card">
+    <h2>Health</h2>
+    <p class="meta">Current health status, uptime, performance notes.</p>
+    <textarea name="notes_health" rows="5" placeholder="Describe overall health status..."
+              th:text="${db.notesHealth}" th:readonly="${!isAdmin}"></textarea>
+  </section>
+
+  <section class="card overview-card">
+    <h2>Known Issues</h2>
+    <p class="meta">Active bugs, data quality issues, known problems.</p>
+    <textarea name="notes_issues" rows="5" placeholder="Document known issues..."
+              th:text="${db.notesIssues}" th:readonly="${!isAdmin}"></textarea>
+  </section>
+
+  <section class="card overview-card">
+    <h2>Planned Improvements</h2>
+    <p class="meta">Upcoming changes, optimizations, feature additions.</p>
+    <textarea name="notes_improvements" rows="5" placeholder="List planned improvements..."
+              th:text="${db.notesImprovements}" th:readonly="${!isAdmin}"></textarea>
+  </section>
+
+  <section class="card overview-card">
+    <h2>Maintenance Required</h2>
+    <p class="meta">Index rebuilds, backups, migrations, cleanup tasks.</p>
+    <textarea name="notes_maintenance" rows="5" placeholder="Document maintenance tasks..."
+              th:text="${db.notesMaintenance}" th:readonly="${!isAdmin}"></textarea>
+  </section>
+
+  <div th:if="${isAdmin}" class="overview-actions">
+    <button type="submit" class="btn">Save All Notes</button>
+    <span id="overview-status" class="meta"></span>
+  </div>
+  <p th:unless="${isAdmin}" class="meta"><a th:href="@{/admin/login}">Login as admin</a> to edit notes.</p>
+</form>
+
+<script th:inline="javascript">
+(function () {
+  var form = document.getElementById('overview-form');
+  var status = document.getElementById('overview-status');
+  if (!form) return;
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var data = {};
+    var areas = form.querySelectorAll('textarea');
+    for (var i = 0; i < areas.length; i++) {
+      data[areas[i].name] = areas[i].value;
+    }
+
+    fetch('/admin/api/database/' + [[${db.id}]] + '/notes', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }).then(function (r) {
+      if (r.ok) {
+        status.textContent = 'Saved!';
+        status.style.color = '#059669';
+      } else {
+        status.textContent = 'Save failed. Are you logged in?';
+        status.style.color = '#dc2626';
+      }
+      setTimeout(function () { status.textContent = ''; }, 3000);
+    }).catch(function () {
+      status.textContent = 'Network error.';
+      status.style.color = '#dc2626';
+    });
+  });
+})();
+</script>
+
+</div>
+</body>
+</html>

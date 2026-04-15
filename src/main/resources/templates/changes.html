@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title th:text="'Changes — ' + ${dbName}"></title></head>
+<body>
+<div layout:fragment="content">
+
+<nav class="breadcrumb">
+  <a href="/">Dashboard</a> &rsaquo;
+  <strong>Changes: <span th:text="${dbName}"></span></strong>
+</nav>
+
+<h1>Schema Changes &mdash; <span th:text="${dbName}"></span></h1>
+<p class="meta">Total changes: <span th:text="${total}"></span></p>
+
+<form class="search-form" method="get" th:action="@{/changes/{name}(name=${dbName})}">
+  <input type="text" name="q" class="input-search" th:value="${q}"
+         placeholder="Search by table, column, change type, old/new value..." autocomplete="off">
+  <button type="submit" class="btn-sm">Search</button>
+  <a th:if="${q != null && !q.isEmpty()}" th:href="@{/changes/{name}(name=${dbName})}" class="btn-sm btn-view">Clear</a>
+</form>
+
+<th:block th:if="${!#lists.isEmpty(groupedChanges)}">
+  <section th:each="group : ${groupedChanges}" class="card change-group-card">
+    <h2><span th:text="${group.tableName}"></span>
+      <span class="meta" th:text="'(' + ${#lists.size(group.entries)} + ' change' + (${#lists.size(group.entries)} != 1 ? 's' : '') + ')'"></span>
+    </h2>
+    <table class="data-table">
+      <thead>
+        <tr><th>Date</th><th>Type</th><th>Entity</th><th>Change</th><th>Old Value</th><th>New Value</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="c : ${group.entries}">
+          <td class="nowrap" th:text="${c.detectedAt}"></td>
+          <td><span class="badge" th:text="${c.entityType}"></span></td>
+          <td th:text="${c.entityName}"></td>
+          <td><span class="badge" th:classappend="${c.changeType}" th:text="${c.changeType}"></span></td>
+          <td><code th:text="${c.oldValue ?: ''}"></code></td>
+          <td><code th:text="${c.newValue ?: ''}"></code></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="pagination">
+    <a th:if="${page > 1}" th:href="@{/changes/{name}(name=${dbName},page=${page - 1},q=${q})}" class="btn-sm">&laquo; Prev</a>
+    <span>Page <span th:text="${page}"></span> of <span th:text="${totalPages}"></span></span>
+    <a th:if="${page < totalPages}" th:href="@{/changes/{name}(name=${dbName},page=${page + 1},q=${q})}" class="btn-sm">Next &raquo;</a>
+  </div>
+</th:block>
+
+<p th:if="${#lists.isEmpty(groupedChanges)}" class="empty"
+   th:text="${(q != null && !q.isEmpty()) ? 'No matching changes found for your search.' : 'No changes recorded yet.'}"></p>
+
+</div>
+</body>
+</html>

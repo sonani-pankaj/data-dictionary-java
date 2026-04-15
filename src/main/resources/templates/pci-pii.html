@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title th:text="${db.name + ' — PCI/PII Columns'}"></title></head>
+<body>
+<div layout:fragment="content">
+
+<div class="breadcrumb">
+  <a href="/">Dashboard</a> &rsaquo;
+  <a th:href="@{/db/{id}(id=${db.id})}" th:text="${db.name}"></a> &rsaquo;
+  PCI / PII
+</div>
+
+<h1>PCI / PII Columns &mdash; <span th:text="${db.name}"></span></h1>
+
+<p th:if="${#lists.isEmpty(columns)}" class="empty">No columns flagged as PCI or PII in this database.</p>
+
+<th:block th:unless="${#lists.isEmpty(columns)}">
+  <p><strong th:text="${#lists.size(columns)}"></strong> column<span th:if="${#lists.size(columns) != 1}">s</span> flagged as PCI / PII.</p>
+
+  <table class="data-table">
+    <thead>
+      <tr><th>Schema</th><th>Table</th><th>Column</th><th>Data Type</th><th>Category</th><th>Source</th></tr>
+    </thead>
+    <tbody>
+      <tr th:each="c : ${columns}" class="pci-row">
+        <td th:text="${c.schemaName}"></td>
+        <td><a th:href="@{/table/{id}(id=${c.tableId})}" th:text="${c.tableName}"></a></td>
+        <td class="col-name" th:text="${c.columnName}"></td>
+        <td class="nowrap" th:text="${c.dataType}"></td>
+        <td>
+          <span th:if="${c.pciPiiCategory != null}" class="badge pci" th:text="${c.pciPiiCategory}"></span>
+        </td>
+        <td>
+          <span th:if="${c.pciPiiManual != null}" class="badge">Manual</span>
+          <span th:if="${c.pciPiiAuto != null}" class="badge engine">Auto</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</th:block>
+
+</div>
+</body>
+</html>

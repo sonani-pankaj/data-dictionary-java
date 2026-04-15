@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title th:text="${db.name + ' — Glossary'}"></title></head>
+<body>
+<div layout:fragment="content">
+
+<div class="breadcrumb">
+  <a href="/">Dashboard</a> &rsaquo;
+  <a th:href="@{/db/{id}(id=${db.id})}" th:text="${db.name}"></a> &rsaquo;
+  Glossary
+</div>
+
+<h1>Database Glossary &mdash; <span th:text="${db.name}"></span></h1>
+<p class="meta">Reference information for terminology, naming patterns, status values, classification, and operating metadata.</p>
+
+<div class="glossary-summary-grid">
+  <section class="card glossary-summary-card">
+    <span class="glossary-summary-label">Engine</span>
+    <strong th:text="${db.engine}"></strong>
+  </section>
+  <section class="card glossary-summary-card">
+    <span class="glossary-summary-label">Host</span>
+    <strong th:text="${db.host}"></strong>
+  </section>
+  <section class="card glossary-summary-card">
+    <span class="glossary-summary-label">Last Synced</span>
+    <strong th:text="${db.lastSynced != null ? db.lastSynced : 'Never'}"></strong>
+  </section>
+</div>
+
+<form id="glossary-form" class="overview-sections">
+  <section class="card overview-card">
+    <h2>Metadata</h2>
+    <p class="meta">Administrative ownership and approval details for this database glossary.</p>
+    <div class="glossary-form-grid">
+      <label class="glossary-field">
+        <span>Version</span>
+        <input type="text" name="glossary_version" th:value="${db.glossaryVersion}" placeholder="e.g. 2026.04" th:readonly="${!isAdmin}">
+      </label>
+      <label class="glossary-field">
+        <span>Owner</span>
+        <input type="text" name="glossary_owner" th:value="${db.glossaryOwner}" placeholder="Business owner or technical steward" th:readonly="${!isAdmin}">
+      </label>
+      <label class="glossary-field">
+        <span>Approval</span>
+        <input type="text" name="glossary_approval" th:value="${db.glossaryApproval}" placeholder="Draft, Approved, Archived" th:readonly="${!isAdmin}">
+      </label>
+      <label class="glossary-field">
+        <span>Classification</span>
+        <input type="text" name="glossary_classification" th:value="${db.glossaryClassification}" placeholder="Internal, Confidential, Restricted" th:readonly="${!isAdmin}">
+      </label>
+      <label class="glossary-field">
+        <span>Last Reviewed</span>
+        <input type="date" name="glossary_last_reviewed" th:value="${db.glossaryLastReviewed}" th:readonly="${!isAdmin}">
+      </label>
+    </div>
+  </section>
+
+  <section class="card overview-card">
+    <h2>Terms And Abbreviations</h2>
+    <p class="meta">Capture database-specific abbreviations, acronyms, domain terms, and business shorthand.</p>
+    <textarea name="glossary_terms" rows="8"
+              placeholder="Example: CSR = customer service representative&#10;SCD = slowly changing dimension"
+              th:text="${db.glossaryTerms}" th:readonly="${!isAdmin}"></textarea>
+    <div class="glossary-reference-block">
+      <h3>Baseline Terms</h3>
+      <table class="data-table">
+        <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr th:each="item : ${defaultTerms}">
+            <td><strong th:text="${item.term}"></strong></td>
+            <td th:text="${item.meaning}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card overview-card">
+    <h2 th:text="${db.engine == 'mssql' ? 'SQL Server' : 'PostgreSQL'} + ' Datatypes Reference'"></h2>
+    <p class="meta">Common datatypes to use, why they exist, and where they typically fit.</p>
+    <table class="data-table">
+      <thead><tr><th>Datatype</th><th>Common Use</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr th:each="item : ${datatypeReference}">
+          <td><strong th:text="${item.type}"></strong></td>
+          <td th:text="${item.use}"></td>
+          <td th:text="${item.notes}"></td>
+        </tr>
+      </tbody>
+    </table>
+    <textarea name="glossary_datatype_notes" rows="6"
+              placeholder="Document local datatype standards, legacy exceptions, and sizing rules."
+              th:text="${db.glossaryDatatypeNotes}" th:readonly="${!isAdmin}"></textarea>
+  </section>
+
+  <section class="card overview-card">
+    <h2>Common Column Naming Convention</h2>
+    <p class="meta">Document the naming rules that should be followed across schemas and tables in this database.</p>
+    <textarea name="glossary_naming" rows="8"
+              placeholder="Example: *_id for keys, *_at for timestamps, *_flag for booleans"
+              th:text="${db.glossaryNaming}" th:readonly="${!isAdmin}"></textarea>
+    <div class="glossary-reference-block">
+      <h3>Suggested Convention Rules</h3>
+      <ul class="glossary-list">
+        <li th:each="item : ${defaultNamingConventions}" th:text="${item}"></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card overview-card">
+    <h2>Status Code Reference</h2>
+    <p class="meta">List short codes, lifecycle statuses, or validation flags used in this database.</p>
+    <textarea name="glossary_status_codes" rows="8"
+              placeholder="Example: A = active&#10;I = inactive&#10;P = pending"
+              th:text="${db.glossaryStatusCodes}" th:readonly="${!isAdmin}"></textarea>
+    <div class="glossary-reference-block">
+      <h3>Common Examples</h3>
+      <table class="data-table">
+        <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr th:each="item : ${defaultStatusCodes}">
+            <td><strong th:text="${item.code}"></strong></td>
+            <td th:text="${item.meaning}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card overview-card">
+    <h2>Data Classification Level</h2>
+    <p class="meta">Capture how this database handles sensitive information, especially regulated or restricted data.</p>
+    <table class="data-table">
+      <thead><tr><th>Level</th><th>Guidance</th></tr></thead>
+      <tbody>
+        <tr th:each="item : ${classificationLevels}">
+          <td><strong th:text="${item.level}"></strong></td>
+          <td th:text="${item.guidance}"></td>
+        </tr>
+      </tbody>
+    </table>
+    <textarea name="glossary_classification_notes" rows="7"
+              placeholder="Document database-specific classification rules, masked columns, retention boundaries, or access controls."
+              th:text="${db.glossaryClassificationNotes}" th:readonly="${!isAdmin}"></textarea>
+  </section>
+
+  <section class="card overview-card">
+    <h2>Additional Notes</h2>
+    <p class="meta">Use this area for integration references, approval remarks, exception handling, retention notes, or anything not covered above.</p>
+    <textarea name="glossary_additional_notes" rows="8"
+              placeholder="Add any extra database glossary information here."
+              th:text="${db.glossaryAdditionalNotes}" th:readonly="${!isAdmin}"></textarea>
+  </section>
+
+  <div th:if="${isAdmin}" class="overview-actions">
+    <button type="submit" class="btn">Save Glossary</button>
+    <span id="glossary-status" class="meta"></span>
+  </div>
+  <p th:unless="${isAdmin}" class="meta"><a th:href="@{/admin/login}">Login as admin</a> to edit glossary content.</p>
+</form>
+
+<script th:inline="javascript">
+(function () {
+  var form = document.getElementById('glossary-form');
+  var status = document.getElementById('glossary-status');
+  if (!form) return;
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var data = {};
+    var fields = form.querySelectorAll('input, textarea');
+    for (var i = 0; i < fields.length; i++) {
+      data[fields[i].name] = fields[i].value;
+    }
+
+    fetch('/admin/api/database/' + [[${db.id}]] + '/glossary', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }).then(function (r) {
+      if (r.ok) {
+        status.textContent = 'Saved!';
+        status.style.color = '#059669';
+      } else {
+        status.textContent = 'Save failed. Are you logged in?';
+        status.style.color = '#dc2626';
+      }
+      setTimeout(function () { status.textContent = ''; }, 3000);
+    }).catch(function () {
+      status.textContent = 'Network error.';
+      status.style.color = '#dc2626';
+    });
+  });
+})();
+</script>
+
+</div>
+</body>
+</html>

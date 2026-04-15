@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title th:text="${db.name}"></title></head>
+<body>
+<div layout:fragment="content">
+
+<nav class="breadcrumb">
+  <a href="/">Dashboard</a> &rsaquo; <strong th:text="${db.name}"></strong>
+</nav>
+
+<h1><span th:text="${db.name}"></span> <span class="badge engine" th:text="${db.engine}"></span></h1>
+<p class="meta">Host: <span th:text="${db.host}"></span> &mdash; Last synced: <span th:text="${db.lastSynced != null ? db.lastSynced : 'Never'}"></span></p>
+
+<div class="card-action-groups" style="margin-bottom:1rem">
+  <div class="action-group">
+    <p class="action-group-label">Editable</p>
+    <div class="card-actions">
+      <a th:href="@{/overview/{id}(id=${db.id})}" class="btn-sm btn-manage">Database Note</a>
+      <a th:href="@{/glossary/{id}(id=${db.id})}" class="btn-sm btn-manage">Glossary</a>
+    </div>
+  </div>
+  <div class="action-group">
+    <p class="action-group-label">View Only</p>
+    <div class="card-actions">
+      <a th:href="@{/relationships/{id}(id=${db.id})}" class="btn-sm btn-view">Relationships</a>
+      <a th:href="@{/diagram/{id}(id=${db.id})}" class="btn-sm btn-view">ER Diagram</a>
+      <a th:href="@{/changes/{name}(name=${db.name})}" class="btn-sm btn-view">Changes</a>
+      <a th:href="@{/export/md/{id}(id=${db.id})}" class="btn-sm btn-view">Export Markdown</a>
+    </div>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <input type="text" id="table-filter" placeholder="Filter tables..." class="input-filter">
+</div>
+
+<!--/* Iterate tables grouped by schema — track schema changes inline */-->
+<th:block th:each="t,iter : ${tables}">
+  <th:block th:if="${iter.first || !#strings.equals(t['schemaName'], tables[__${iter.index}__ - 1]['schemaName'])}">
+    <th:block th:unless="${iter.first}">
+        </tbody></table>
+    </th:block>
+    <h2><span th:text="${t['schemaName']}"></span></h2>
+    <table class="data-table table-list-group" th:attr="data-schema=${t['schemaName']}">
+      <thead>
+        <tr><th>Table</th><th>Rows</th><th>References</th><th>PCI/PII</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+  </th:block>
+        <tr th:attr="data-schema=${t['schemaName']}">
+          <td><a th:href="@{/table/{id}(id=${t['id']})}" th:text="${t['name']}"></a></td>
+          <td class="num" th:text="${t['rowCount'] != null ? #numbers.formatInteger(t['rowCount'], 1, 'COMMA') : 'N/A'}"></td>
+          <td>
+            <th:block th:with="refs=${refsMap[t['id']]}">
+              <th:block th:if="${refs != null && !refs.isEmpty()}">
+                <a th:each="ref : ${refs}" th:href="@{/table/{id}#foreign-keys(id=${ref['id']})}"
+                   class="badge engine" th:text="${ref['schema'] + '.' + ref['name']}"></a>
+              </th:block>
+              <span th:if="${refs == null || refs.isEmpty()}" class="meta">&mdash;</span>
+            </th:block>
+          </td>
+          <td>
+            <th:block th:with="pciCount=${t['pciPiiCount'] != null ? t['pciPiiCount'] : 0}">
+              <a th:if="${pciCount > 0}"
+                 th:href="@{/table/{id}#columns(id=${t['id']})}" class="badge pci"
+                 th:text="${pciCount + ' col' + (pciCount != 1 ? 's' : '')}"></a>
+              <span th:if="${pciCount == 0}" class="meta">&mdash;</span>
+            </th:block>
+          </td>
+          <td>
+            <span th:if="${isAdmin}" class="editable" data-entity="table"
+                  th:attr="data-id=${t['id']}" data-field="description"
+                  th:text="${t['descriptionAdmin'] ?: ''}"></span>
+            <span th:unless="${isAdmin}" th:text="${t['descriptionAdmin'] ?: ''}"></span>
+          </td>
+        </tr>
+  <th:block th:if="${iter.last}">
+      </tbody></table>
+  </th:block>
+</th:block>
+
+<script th:src="@{/js/search.js}"></script>
+<script th:if="${isAdmin}" th:src="@{/js/admin.js}"></script>
+
+</div>
+</body>
+</html>

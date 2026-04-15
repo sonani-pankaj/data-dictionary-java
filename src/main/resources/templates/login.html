@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head><title>Admin Login</title></head>
+<body>
+<div layout:fragment="content">
+
+<div class="login-container">
+  <h1>Admin Login</h1>
+  <p th:if="${error != null}" class="error-msg" th:text="${error}"></p>
+  <form th:action="@{/admin/login}" method="post" class="login-form">
+    <label for="password">Admin Password</label>
+    <input type="password" id="password" name="password" required autofocus>
+    <button type="submit" class="btn">Login</button>
+  </form>
+</div>
+
+</div>
+</body>
+</html>
